@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: michael-nguyen79/funny-games-infra
-          ref: 5517df2c1cc396f68a2207b5405ed72447c4652d
+          ref: 06acef5fcd18850146bf3a3d0d8382f57463001e
           path: .platform
           persist-credentials: false
       - name: Verify frame-independent conversation input
@@ -71,12 +71,12 @@ jobs:
   publish:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: michael-nguyen79/funny-games-infra/.github/workflows/publish-game.yml@5517df2c1cc396f68a2207b5405ed72447c4652d
+    uses: michael-nguyen79/funny-games-infra/.github/workflows/publish-game.yml@06acef5fcd18850146bf3a3d0d8382f57463001e
     with:
       game-id: shifting-sands
       release-id: ${{ needs.build.outputs.release-id }}
       artifact-name: ${{ needs.build.outputs.artifact-name }}
-      tooling-ref: 5517df2c1cc396f68a2207b5405ed72447c4652d
+      tooling-ref: 06acef5fcd18850146bf3a3d0d8382f57463001e
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
