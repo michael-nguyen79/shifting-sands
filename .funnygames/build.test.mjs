@@ -11,11 +11,7 @@ import {
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import {
-  releaseEnvironment,
-  finalizeRelease,
-  bakeEnvironment,
-} from './build.mjs'
+import { releaseEnvironment, finalizeRelease } from './build.mjs'
 
 const releaseId = `${'a'.repeat(40)}-123-1`
 const basePath = `/releases/${releaseId}/`
@@ -118,17 +114,6 @@ test('release packaging rejects an escaped runtime dependency', async () => {
   }
 })
 
-test('the release bakes real Almanac pictures even in CI with bounded browser workers', () => {
-  const env = bakeEnvironment({
-    FUZZYWORLD_CI: '1',
-    ALMANAC_JOBS: '40',
-    ITCH: '0',
-  })
-  assert.equal(env.FUZZYWORLD_CI, '')
-  assert.equal(env.ALMANAC_JOBS, '1')
-  assert.equal(env.ITCH, '1')
-})
-
 test('paired release identity and base reject control whitespace', () => {
   for (const suffix of ['\n', '\r', '\t']) {
     const malformed = releaseId + suffix
@@ -151,6 +136,10 @@ test('invalid CLI identity leaves a previous artifact untouched before compilati
     await copyFile(
       new URL('./build.mjs', import.meta.url),
       path.join(root, '.funnygames/build.mjs'),
+    )
+    await copyFile(
+      new URL('./almanac.mjs', import.meta.url),
+      path.join(root, '.funnygames/almanac.mjs'),
     )
     await writeFile(path.join(root, 'dist/index.html'), 'previous artifact')
     const result = spawnSync(

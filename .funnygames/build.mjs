@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { prepareAlmanac } from './almanac.mjs'
 
 export function releaseEnvironment(env = process.env) {
   const releaseId = env.GAME_RELEASE_ID
@@ -20,10 +21,6 @@ export function releaseEnvironment(env = process.env) {
       'GAME_BASE_PATH must exactly match /releases/{GAME_RELEASE_ID}/.',
     )
   return { releaseId, basePath }
-}
-
-export function bakeEnvironment(env = process.env) {
-  return { ...env, ITCH: '1', FUZZYWORLD_CI: '', ALMANAC_JOBS: '1' }
 }
 
 export async function finalizeRelease(root, { basePath }) {
@@ -68,8 +65,8 @@ function compile(root, args, env) {
 async function build() {
   const release = releaseEnvironment()
   const root = fileURLToPath(new URL('../', import.meta.url))
-  // Use upstream's standalone plugins and real in-game Almanac artwork.
-  // CI must install Chromium before this build; skipping the bake leaves runtime 404s.
+  // Use upstream's standalone plugins and verified, versioned in-game artwork.
+  // Source/asset/dependency changes require an explicit artwork refresh.
   const env = { ...process.env, ITCH: '1', FUZZYWORLD_CI: '1' }
   compile(
     root,
@@ -77,7 +74,7 @@ async function build() {
     env,
   )
   compile(root, ['node_modules/typescript/bin/tsc', '--noEmit'], env)
-  compile(root, ['tools/bake-almanac.mjs'], bakeEnvironment(env))
+  await prepareAlmanac(root)
   compile(
     root,
     [
