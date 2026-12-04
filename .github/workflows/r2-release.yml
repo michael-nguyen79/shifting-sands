@@ -43,6 +43,8 @@ jobs:
           ref: 5517df2c1cc396f68a2207b5405ed72447c4652d
           path: .platform
           persist-credentials: false
+      - name: Verify frame-independent conversation input
+        run: node .funnygames/check-input-timing.mjs .platform
       - run: npm ci --ignore-scripts
         working-directory: .platform
       - run: npx playwright install --with-deps chromium

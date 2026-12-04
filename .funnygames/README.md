@@ -103,3 +103,23 @@ then verifies saved settings and the player-steered ship position in that
 second artifact. Every runtime request must stay under the active release
 prefix; missing assets and external requests fail verification. Set
 `GAME_VERIFY_TRACE=1` to log read-only state while diagnosing a failure.
+
+The keyboard verifier waits for each real title/menu/dialogue state change rather
+than assuming a fixed number of animation frames sampled the key. Conversations
+use the original Backspace show-all action while typing, then Enter for every
+line and the final reply. Each input has a bounded acknowledgement wait and the
+dialogue has a finite action limit; time spent in earlier phases cannot consume
+a later conversation's budget. Inert input still fails with its last state.
+
+Run the deterministic input acknowledgement contract against the production conversation
+state machine and the selected infra helper:
+
+```sh
+node .funnygames/check-input-timing.mjs /path/to/funny-games-infra
+```
+
+For an actual slow-render comparison, the two-release fixture supports
+`GAME_VERIFY_CPU_RATE=1..8`, `GAME_VERIFY_BURN_MS=0..40` (the game's own capped
+burn option), and `GAME_VERIFY_TRACE=1`. These affect CPU/render timing only.
+`GAME_VERIFY_CHECK_MODULE=/absolute/path/to/check.mjs` selects an older checker
+for controlled comparisons; the default uses the supplied infra checkout.

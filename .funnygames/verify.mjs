@@ -18,7 +18,10 @@ const { chromium } = await import(
   pathToFileURL(path.join(infra, 'node_modules/playwright/index.mjs'))
 )
 const { checkShiftingSands } = await import(
-  pathToFileURL(path.join(infra, 'tools/game-checks-sands.mjs'))
+  pathToFileURL(
+    process.env.GAME_VERIFY_CHECK_MODULE ||
+      path.join(infra, 'tools/game-checks-sands.mjs'),
+  )
 )
 const { chromiumLaunchOptions, portalDocument } = await import(
   pathToFileURL(path.join(infra, 'tools/game-checks.mjs'))
@@ -84,12 +87,25 @@ const types = {
 let origin,
   active = firstPrefix
 const failures = []
+const cpuRate = Number(process.env.GAME_VERIFY_CPU_RATE ?? 1)
+const burnMs = Number(process.env.GAME_VERIFY_BURN_MS ?? 0)
+assert.ok(
+  Number.isFinite(cpuRate) && cpuRate >= 1 && cpuRate <= 8,
+  'CPU rate must be 1..8',
+)
+assert.ok(
+  Number.isFinite(burnMs) && burnMs >= 0 && burnMs <= 40,
+  'Burn must be 0..40 ms',
+)
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost')
   if (url.pathname === '/portal') {
     res.setHeader('content-type', 'text/html')
     res.end(
-      portalDocument('shifting-sands', origin + firstPrefix + 'index.html'),
+      portalDocument(
+        'shifting-sands',
+        origin + firstPrefix + 'index.html' + (burnMs ? `?burn=${burnMs}` : ''),
+      ),
     )
     return
   }
@@ -153,6 +169,15 @@ try {
       .frames()
       .find((candidate) => candidate.url().startsWith(origin + active))
   }
+  if (cpuRate > 1) {
+    const game = await child()
+    await game.waitForFunction(() => window.__spike?.title().up)
+    const cdp = await context.newCDPSession(game).catch((error) => {
+      if (!error.message.includes('part of the parent frame')) throw error
+      return context.newCDPSession(page)
+    })
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate })
+  }
   if (process.env.GAME_VERIFY_TRACE) {
     trace = setInterval(async () => {
       try {
@@ -180,7 +205,15 @@ try {
     }, 10000)
     trace.unref()
   }
-  await checkShiftingSands({ page, frame, child, context })
+  await checkShiftingSands({
+    page,
+    frame,
+    child,
+    context,
+    trace: process.env.GAME_VERIFY_TRACE
+      ? (event) => console.log('INPUT', JSON.stringify(event))
+      : undefined,
+  })
   const game = await child()
   // Pausing with a real key saves the run at a stable position before navigation.
   await page.keyboard.press('p', { delay: 300 })
