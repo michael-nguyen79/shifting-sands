@@ -17,6 +17,10 @@ const { respondToObject } = await import(
 const bytes = await readFile(
   new URL('../public/assets/music/reverie.harp.ogg', import.meta.url),
 )
+const playlistName = 'beethoven-sonata17-adagio.harp.ogg'
+const playlistBytes = await readFile(
+  new URL('../public/assets/music/' + playlistName, import.meta.url),
+)
 const prefix = `/releases/${'a'.repeat(40)}-1-1/`
 const html =
   Buffer.from(`<link rel="icon" href="data:,"><button id="play">Play</button><script>
@@ -35,9 +39,13 @@ const server = createServer((req, res) => {
   const name = url.pathname.slice((prefix + 'assets/music/').length)
   if (
     !url.pathname.startsWith(prefix + 'assets/music/') ||
-    !['reverie.harp.ogg', 'missing.ogg', 'broken.ogg', 'corrupt.ogg'].includes(
-      name,
-    )
+    ![
+      'reverie.harp.ogg',
+      playlistName,
+      'missing.ogg',
+      'broken.ogg',
+      'corrupt.ogg',
+    ].includes(name)
   )
     return respondToObject(req, res)
   if (name === 'missing.ogg') return respondToObject(req, res)
@@ -77,7 +85,7 @@ const server = createServer((req, res) => {
     },
   }
   respondToObject(req, output, {
-    bytes,
+    bytes: name === playlistName ? playlistBytes : bytes,
     contentType: 'audio/ogg',
     cacheControl: 'public, max-age=31536000, immutable',
   })
@@ -88,6 +96,7 @@ const browser = await chromium.launch()
 try {
   for (const scenario of [
     'seek',
+    'playlist',
     'inert',
     'missing',
     'broken',
@@ -138,12 +147,12 @@ try {
       await page.evaluate((kind) => {
         song.src = song.src.replace('reverie.harp.ogg', kind + '.ogg')
       }, scenario)
-    if (scenario === 'seek' || scenario === 'nonmedia')
+    if (['seek', 'playlist', 'nonmedia'].includes(scenario))
       await page.waitForFunction(
         () => song.readyState >= 1 && Number.isFinite(song.duration),
       )
     if (scenario !== 'inert') await page.click('#play')
-    if (scenario === 'seek' || scenario === 'nonmedia') {
+    if (['seek', 'playlist', 'nonmedia'].includes(scenario)) {
       await page.waitForFunction(
         () => song.readyState >= 1 && Number.isFinite(song.duration),
       )
@@ -154,6 +163,21 @@ try {
         () => song.currentTime > 100.2 && !song.paused && song.readyState >= 2,
       )
       await page.waitForTimeout(300)
+      if (scenario === 'playlist') {
+        await page.evaluate((name) => {
+          song.src = new URL('assets/music/' + name, location.href).href
+          song.play().catch(() => {})
+        }, playlistName)
+        await page.waitForFunction(
+          (name) =>
+            song.currentSrc.endsWith('/' + name) &&
+            song.readyState >= 2 &&
+            song.currentTime > 0.2 &&
+            !song.paused,
+          playlistName,
+        )
+        await page.waitForTimeout(300)
+      }
       if (scenario === 'nonmedia') {
         await page.route('**/reverie.harp.ogg', (route) =>
           route.request().resourceType() === 'fetch'

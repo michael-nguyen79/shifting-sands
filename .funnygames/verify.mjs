@@ -29,6 +29,9 @@ const { checkShiftingSands } = await import(
       path.join(infra, 'tools/game-checks-sands.mjs'),
   )
 )
+const { waitForSandsState } = await import(
+  pathToFileURL(path.join(infra, 'tools/game-checks-sands.mjs'))
+)
 const { chromiumLaunchOptions, portalDocument } = await import(
   pathToFileURL(path.join(infra, 'tools/game-checks.mjs'))
 )
@@ -277,7 +280,7 @@ try {
   }
   if (cpuRate > 1) {
     const game = await child()
-    await game.waitForFunction(() => window.__spike?.title().up)
+    await waitForSandsState(game, () => window.__spike?.title().up)
     const cdp = await context.newCDPSession(game).catch((error) => {
       if (!error.message.includes('part of the parent frame')) throw error
       return context.newCDPSession(page)
@@ -324,7 +327,8 @@ try {
   const game = await child()
   // Pausing with a real key saves the run at a stable position before navigation.
   await page.keyboard.press('p', { delay: 300 })
-  await game.waitForFunction(
+  await waitForSandsState(
+    game,
     () =>
       JSON.parse(sessionStorage.getItem('shifting-sands:ui:v1') || 'null')
         ?.s === 'pause',
@@ -337,7 +341,7 @@ try {
   media.addRelease(origin + secondPrefix + 'index.html')
   active = secondPrefix
   await game.goto(origin + secondPrefix + 'index.html?title=&quality=low')
-  await game.waitForFunction(() => window.__spike?.title().up)
+  await waitForSandsState(game, () => window.__spike?.title().up)
   assert.equal(
     await game.evaluate(() => window.__spike.title().returning),
     true,

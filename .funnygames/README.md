@@ -127,9 +127,8 @@ for controlled comparisons; the default uses the supplied infra checkout.
 Music verification observes the original Audio elements without changing their
 source, playhead, gain or game state. Chromium can cancel a media request while
 reading Ogg tail metadata, seeking or replacing a source. Only same-release
-music media cancellations are considered: they need successful HTTP evidence,
-matching lifecycle/range replacement, decoded playback and an independent full
-body fetch. HTTP errors, decoder errors, connection failures and non-media
+music media cancellations are considered: they need successful HTTP evidence, decoded playback of the same URL and an independent
+full body fetch. Queued lifecycle-event timing does not determine asset validity. HTTP errors, decoder errors, connection failures and non-media
 cancellations still fail. Streaming music has this dedicated check rather than
 requiring every redundant byte-range request to finish before navigation.
 
@@ -138,7 +137,7 @@ R2 media delivery. During a release switch each asset must belong to the release
 of its requesting document; the old document can finish teardown requests until
 navigation commits. The new document cannot use old-release assets.
 
-Run the real browser regression (valid metadata/seek plus inert, HTTP404,
+Run the real browser regression (metadata/seek and playlist replacement, plus inert, HTTP404,
 broken transport, corrupt media and non-media cancellation cases):
 
 ```sh
@@ -153,3 +152,8 @@ parallel. Publish depends on successful results from both jobs; no tests are
 removed. Opening skips can synchronously construct an entire new rendered world,
 so that transition uses the initial-startup readiness budget (180 seconds).
 Ordinary acknowledged dialogue/menu inputs retain a 30-second bound.
+
+Logical state checks poll on a 50 ms timer, independently of animation-frame
+presentation. A stalled GPU presentation cannot hide completed logic from the
+checker. The separate compositor-image checks still require the actual rendered
+scene; an inert logical state retains its normal timeout.
