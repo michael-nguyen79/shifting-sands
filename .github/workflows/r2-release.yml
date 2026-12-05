@@ -6,6 +6,25 @@ on:
 permissions:
   contents: read
 jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: r2-test-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Validate checked artwork and original game suite
+        run: |
+          node .funnygames/almanac.mjs
+          VITEST_MAX_WORKERS=2 FUZZYWORLD_CI=1 npm test
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -32,15 +51,14 @@ jobs:
           cache: npm
       - name: Install locked game dependencies
         run: npm ci
-      - name: Validate release adapter and game
+      - name: Validate release adapter and checked artwork
         run: |
           node --test .funnygames/*.test.mjs
           node .funnygames/almanac.mjs
-          VITEST_MAX_WORKERS=2 FUZZYWORLD_CI=1 npm test
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: michael-nguyen79/funny-games-infra
-          ref: bf13da6c908801cf259bc14cd093b0698589f058
+          ref: 00096f32eb6882ae24524c8c8a05048ea3101778
           path: .platform
           persist-credentials: false
       - name: Verify frame-independent conversation input
@@ -70,14 +88,14 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   publish:
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: michael-nguyen79/funny-games-infra/.github/workflows/publish-game.yml@bf13da6c908801cf259bc14cd093b0698589f058
+    needs: [test, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result == 'success' && needs.build.result == 'success'
+    uses: michael-nguyen79/funny-games-infra/.github/workflows/publish-game.yml@00096f32eb6882ae24524c8c8a05048ea3101778
     with:
       game-id: shifting-sands
       release-id: ${{ needs.build.outputs.release-id }}
       artifact-name: ${{ needs.build.outputs.artifact-name }}
-      tooling-ref: bf13da6c908801cf259bc14cd093b0698589f058
+      tooling-ref: 00096f32eb6882ae24524c8c8a05048ea3101778
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}

@@ -147,3 +147,9 @@ node .funnygames/check-media.mjs /path/to/funny-games-infra
 
 Reference: [HTML media loading](https://html.spec.whatwg.org/multipage/media.html#dom-media-load)
 and [Cloudflare range requests](https://developers.cloudflare.com/cache/reference/range-requests/).
+
+The original game suite and the build/browser job run on separate runners in
+parallel. Publish depends on successful results from both jobs; no tests are
+removed. Opening skips can synchronously construct an entire new rendered world,
+so that transition uses the initial-startup readiness budget (180 seconds).
+Ordinary acknowledged dialogue/menu inputs retain a 30-second bound.
