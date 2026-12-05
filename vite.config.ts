@@ -2,7 +2,6 @@ import { configDefaults, defineConfig } from 'vitest/config'
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import fuzzyworld from 'fuzzyworld-tools/vite'
 import { diary } from './tools/diary.ts'
 import { almanacPictures } from './tools/almanacPictures.ts'
 import { claudeInbox } from './tools/claudeInbox.ts'
@@ -10,6 +9,10 @@ import { contentText } from './tools/contentText.ts'
 
 // `npm run build:itch` sets ITCH=1: relative base, and no fuzzyworld plugin (it forces /<app>/).
 const itch = !!process.env.ITCH
+// Private deployment tooling is optional; standalone builds and public CI only
+// need Vite. Developers with the private package installed retain its plugin.
+const fuzzyworldModule = 'fuzzyworld-tools/vite'
+const fuzzyworld = itch ? undefined : (await import(fuzzyworldModule).catch(() => ({ default: undefined }))).default
 /** Q576: the baked Almanac pictures (tools/bake-almanac.mjs; `npm run build` bakes first). */
 const almanacDir = fileURLToPath(new URL('./.almanac', import.meta.url))
 
@@ -83,7 +86,7 @@ function holdReloads(): import('vite').Plugin {
 export default defineConfig({
   define: { __BUILD__: JSON.stringify(buildId()), __BUILD_DATE__: JSON.stringify(buildDate()), __VERSION__: JSON.stringify(pkgVersion) },
   base: itch ? './' : undefined,
-  plugins: itch ? [contentText(), terminatorFade(), almanacPictures(almanacDir, { review: false })] : [contentText(), terminatorFade(), fuzzyworld(), restartOnVersion(), holdReloads(), diary(fileURLToPath(new URL('./docs/releases', import.meta.url))), almanacPictures(almanacDir), claudeInbox(fileURLToPath(new URL('./screenshots/inbox', import.meta.url)))], // (Q776: contentText compiles src/content/text/<lang>/*.yaml into <lang>.gen.ts, also on every YAML change in dev; Q609: the dev server's "send to Claude" drop, serve only; Q574: the developer diary at releases/; not in the itch build: the game links to the web copy)
+  plugins: itch ? [contentText(), terminatorFade(), almanacPictures(almanacDir, { review: false })] : [contentText(), terminatorFade(), fuzzyworld?.(), restartOnVersion(), holdReloads(), diary(fileURLToPath(new URL('./docs/releases', import.meta.url))), almanacPictures(almanacDir), claudeInbox(fileURLToPath(new URL('./screenshots/inbox', import.meta.url)))], // (Q776: contentText compiles src/content/text/<lang>/*.yaml into <lang>.gen.ts, also on every YAML change in dev; Q609: the dev server's "send to Claude" drop, serve only; Q574: the developer diary at releases/; not in the itch build: the game links to the web copy)
   optimizeDeps: { exclude: ['littlejsengine'] }, // (dev: the engine is served as is, so the terminatorFade patch above applies to it too)
   build: { target: 'es2022', assetsInlineLimit: 0, outDir: itch ? 'dist-itch' : 'dist' },
   server: { forwardConsole: { unhandledErrors: true, logLevels: ['error', 'warn', 'info', 'log'] } },
@@ -92,5 +95,5 @@ export default defineConfig({
   // VITEST_MAX_WORKERS=<number> override this (a number only: it parses '50%' as 50).
   // The default timeout is 4x in CI (the slow TrueNAS box; the explicit timeouts get the same factor from test/soak.ts `ciTime`, Q443).
   // `exclude`: vitest's defaults plus `.claude/**` (Claude's git worktrees hold whole copies of the repo: a plain `npm test` would run their tests too, and `npm run docs:upgrades` would let them write docs/upgrades.md).
-  test: { testTimeout: process.env.FUZZYWORLD_CI ? 120000 : 30000, maxWorkers: process.env.FUZZYWORLD_CI ? 3 : '50%', exclude: [...configDefaults.exclude, '.claude/**'] },
+  test: { testTimeout: process.env.FUZZYWORLD_CI ? 120000 : 30000, maxWorkers: process.env.FUZZYWORLD_CI ? 3 : '50%', exclude: [...configDefaults.exclude, '.claude/**', '.funnygames/**'] },
 })

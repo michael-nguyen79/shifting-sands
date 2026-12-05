@@ -12,7 +12,7 @@
     "itch:zip": "npm run build:itch && node tools/itch-zip.mjs",
     "bake:almanac": "node tools/bake-almanac.mjs",
     "text": "node --experimental-strip-types --no-warnings tools/contentText.ts",
-    "test": "vitest run",
+    "test": "vitest run test",
     "test:watch": "vitest",
     "test:soak": "SOAK=1 vitest run",
     "docs:upgrades": "UPDATE_DOCS=1 vitest run test/upgrades.test.ts",
@@ -30,7 +30,6 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
-    "fuzzyworld-tools": "git+https://code.fuzzyworld.net/fuzzyworld-tools.git#semver:^1.0.0",
     "playwright": "^1.63.0",
     "spessasynth_core": "4.4.12",
     "typescript": "^7.0.2",

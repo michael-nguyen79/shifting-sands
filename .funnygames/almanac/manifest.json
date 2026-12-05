@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "inputRulesVersion": 1,
+  "inputSha256": "d5472e26efd8e2a5eb4b6419711485c253b3c84cc241c4574fdd13c1638286eb",
+  "sourceRevision": "ba6307e386c12d9c3f2e2776c3f09de9a2783d5d",
+  "capturedAt": "2026-12-04T16:27:18.482Z",
+  "capture": {
+    "tool": "tools/bake-almanac.mjs",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "output": {
+      "width": 640,
+      "height": 400
+    }
+  },
+  "notice": "Real in-game renders. Game: MIT; Kenney models: CC0. See LICENSE and public/assets/licenses/.",
+  "pictures": [
+    {
+      "id": "cats",
+      "file": "cats.jpg",
+      "size": 12406,
+      "sha256": "b01ddeff50a62ab3b8ae3bc4c7df3929aec03e2ac01c2a351f953490f49fe67d"
+    },
+    {
+      "id": "finds",
+      "file": "finds.jpg",
+      "size": 11862,
+      "sha256": "a7f09d44eafcc945ba04dc8844a168fa73e772ead84c273c2caf6f3d8bd0ef85"
+    },
+    {
+      "id": "ghost",
+      "file": "ghost.jpg",
+      "size": 9127,
+      "sha256": "a54d5f2ca1cacbf857abfe45a29aca9423a72c6373ad3ff72013a7fd9980ad7f"
+    },
+    {
+      "id": "herds",
+      "file": "herds.jpg",
+      "size": 12362,
+      "sha256": "f1b44fe28ab4d215caa7cd5338afc8fe5244c0a156348607b04d46996023a77d"
+    },
+    {
+      "id": "housecats",
+      "file": "housecats.jpg",
+      "size": 26534,
+      "sha256": "4beba7dd38d3600cf1cf804a61cbcd6d1b7b332d9fad813e446f9328121a9042"
+    },
+    {
+      "id": "liners",
+      "file": "liners.jpg",
+      "size": 18752,
+      "sha256": "c462ad516572fde9becbbe48490672d45334e02e6020449d6594ad4cd687ba87"
+    },
+    {
+      "id": "marinas",
+      "file": "marinas.jpg",
+      "size": 19293,
+      "sha256": "cb06d9e601bd268ebf59a707cb5bb2d2ed666b9325bc46a53e8aa7391cfde6f7"
+    },
+    {
+      "id": "pirateLine",
+      "file": "pirateLine.jpg",
+      "size": 14088,
+      "sha256": "9c34ca583173ffbda7438144c79ca5637597fcc22e58342311390c48cfa09236"
+    },
+    {
+      "id": "pirates",
+      "file": "pirates.jpg",
+      "size": 12875,
+      "sha256": "0074c80fdc05ef6e9f914cfa1b672ea46f128a2eef1eab1ea18d166616546f42"
+    },
+    {
+      "id": "races",
+      "file": "races.jpg",
+      "size": 18777,
+      "sha256": "b9f3caa35df8b2be232ae9c97d48e14a6ee173d231739118034a34fd649553bd"
+    },
+    {
+      "id": "sandfish",
+      "file": "sandfish.jpg",
+      "size": 15878,
+      "sha256": "1dea6bcc3a249bbc0e43aab0718f5f746f5c3f8bc8949c1aace1502f3f6f3ce5"
+    },
+    {
+      "id": "skiffs",
+      "file": "skiffs.jpg",
+      "size": 16574,
+      "sha256": "877717b241f5f055414a8823a407652f201d9ec8c9488019c64ced7e5730fae8"
+    },
+    {
+      "id": "storms",
+      "file": "storms.jpg",
+      "size": 12481,
+      "sha256": "84b9aa105385882ce9dc82ac54b526494e671e31b58f75c4ba61d8ac61f6f755"
+    },
+    {
+      "id": "traders",
+      "file": "traders.jpg",
+      "size": 17528,
+      "sha256": "7169fa0b09d09702f199fdd8e12656c74b0b634c25e271d7c366edbda37a1887"
+    },
+    {
+      "id": "trains",
+      "file": "trains.jpg",
+      "size": 16865,
+      "sha256": "09e08a19f246798ff2c6cb78c28048e3f714ff95bec41fb1185711fc8369da7e"
+    },
+    {
+      "id": "villages",
+      "file": "villages.jpg",
+      "size": 21930,
+      "sha256": "20c5fd027f07a3c28dfe45fdc5aae64de9888295dde33c9a0f6c86420d5ee8e1"
+    }
+  ]
+}

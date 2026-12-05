@@ -20,4 +20,6 @@ PLAN.md
 screenshots/
 .almanac/
 .claude/
+.platform/
+.release/
 tools/music-listen/*.m4a
