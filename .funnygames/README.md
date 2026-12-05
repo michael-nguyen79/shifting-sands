@@ -123,3 +123,27 @@ For an actual slow-render comparison, the two-release fixture supports
 burn option), and `GAME_VERIFY_TRACE=1`. These affect CPU/render timing only.
 `GAME_VERIFY_CHECK_MODULE=/absolute/path/to/check.mjs` selects an older checker
 for controlled comparisons; the default uses the supplied infra checkout.
+
+Music verification observes the original Audio elements without changing their
+source, playhead, gain or game state. Chromium can cancel a media request while
+reading Ogg tail metadata, seeking or replacing a source. Only same-release
+music media cancellations are considered: they need successful HTTP evidence,
+matching lifecycle/range replacement, decoded playback and an independent full
+body fetch. HTTP errors, decoder errors, connection failures and non-media
+cancellations still fail. Streaming music has this dedicated check rather than
+requiring every redundant byte-range request to finish before navigation.
+
+The exact-object fixture supports GET/HEAD and single HTTP byte ranges, matching
+R2 media delivery. During a release switch each asset must belong to the release
+of its requesting document; the old document can finish teardown requests until
+navigation commits. The new document cannot use old-release assets.
+
+Run the real browser regression (valid metadata/seek plus inert, HTTP404,
+broken transport, corrupt media and non-media cancellation cases):
+
+```sh
+node .funnygames/check-media.mjs /path/to/funny-games-infra
+```
+
+Reference: [HTML media loading](https://html.spec.whatwg.org/multipage/media.html#dom-media-load)
+and [Cloudflare range requests](https://developers.cloudflare.com/cache/reference/range-requests/).

@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: michael-nguyen79/funny-games-infra
-          ref: 06acef5fcd18850146bf3a3d0d8382f57463001e
+          ref: bf13da6c908801cf259bc14cd093b0698589f058
           path: .platform
           persist-credentials: false
       - name: Verify frame-independent conversation input
@@ -58,6 +58,7 @@ jobs:
         run: |
           mkdir -p .release
           node .platform/tools/release.mjs package .funnygames/game.json .release/bundle
+          node .funnygames/check-media.mjs .platform
           node .platform/tools/smoke-build.mjs .release/bundle
         env:
           GAME_RELEASE_ID: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -71,12 +72,12 @@ jobs:
   publish:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: michael-nguyen79/funny-games-infra/.github/workflows/publish-game.yml@06acef5fcd18850146bf3a3d0d8382f57463001e
+    uses: michael-nguyen79/funny-games-infra/.github/workflows/publish-game.yml@bf13da6c908801cf259bc14cd093b0698589f058
     with:
       game-id: shifting-sands
       release-id: ${{ needs.build.outputs.release-id }}
       artifact-name: ${{ needs.build.outputs.artifact-name }}
-      tooling-ref: 06acef5fcd18850146bf3a3d0d8382f57463001e
+      tooling-ref: bf13da6c908801cf259bc14cd093b0698589f058
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}

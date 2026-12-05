@@ -14,6 +14,12 @@ const { observeAssetRequests } = await import(
 )
 const infra = path.resolve(process.argv[2])
 const root = path.resolve(import.meta.dirname, '..')
+const { observeSandsMedia } = await import(
+  pathToFileURL(path.join(infra, 'tools/sands-media.mjs'))
+)
+const { respondToObject } = await import(
+  pathToFileURL(path.join(infra, 'tools/object-response.mjs'))
+)
 const { chromium } = await import(
   pathToFileURL(path.join(infra, 'node_modules/playwright/index.mjs'))
 )
@@ -87,6 +93,11 @@ const types = {
 let origin,
   active = firstPrefix
 const failures = []
+const mediaTrace = !!process.env.GAME_VERIFY_MEDIA_TRACE
+const stamp = () => Math.round(performance.now())
+const mediaLog = (event, data) => {
+  if (mediaTrace) console.log('MEDIA', stamp(), event, JSON.stringify(data))
+}
 const cpuRate = Number(process.env.GAME_VERIFY_CPU_RATE ?? 1)
 const burnMs = Number(process.env.GAME_VERIFY_BURN_MS ?? 0)
 assert.ok(
@@ -126,7 +137,11 @@ const server = createServer(async (req, res) => {
       'content-type',
       types[path.extname(file)] || 'application/octet-stream',
     )
-    res.end(await readFile(file))
+    respondToObject(req, res, {
+      bytes: await readFile(file),
+      contentType: types[path.extname(file)] || 'application/octet-stream',
+      cacheControl: 'public, max-age=31536000, immutable',
+    })
   } catch {
     failures.push('Missing: ' + req.url)
     res.writeHead(404).end()
@@ -141,21 +156,112 @@ try {
     viewport: { width: 1280, height: 720 },
   })
   context.setDefaultTimeout(180000)
+  if (mediaTrace)
+    await context.addInitScript(() => {
+      let next = 0
+      window.Audio = new Proxy(window.Audio, {
+        construct(Target, args) {
+          const el = Reflect.construct(Target, args),
+            id = ++next
+          for (const event of [
+            'loadstart',
+            'abort',
+            'emptied',
+            'loadedmetadata',
+            'seeking',
+            'seeked',
+            'suspend',
+            'play',
+            'pause',
+            'error',
+          ])
+            el.addEventListener(event, () =>
+              console.log(
+                'AUDIO_LIFECYCLE',
+                JSON.stringify({
+                  id,
+                  event,
+                  src: el.currentSrc || el.src,
+                  time: el.currentTime,
+                  duration: el.duration,
+                  network: el.networkState,
+                  ready: el.readyState,
+                  error: el.error?.message,
+                }),
+              ),
+            )
+          return el
+        },
+      })
+    })
+  const media = await observeSandsMedia(
+    context,
+    origin + firstPrefix + 'index.html',
+  )
   const page = await context.newPage()
-  const waitForAssets = observeAssetRequests(page)
+  if (mediaTrace)
+    page.on('console', (message) => {
+      if (message.text().startsWith('AUDIO_LIFECYCLE'))
+        mediaLog('element', message.text())
+    })
+  const waitForAssets = observeAssetRequests(page, {
+    ignoreRequest: media.observes,
+  })
+  if (mediaTrace) {
+    let next = 0
+    const ids = new Map()
+    for (const event of [
+      'request',
+      'requestfinished',
+      'requestfailed',
+      'response',
+    ])
+      page.on(event, (item) => {
+        const request = event === 'response' ? item.request() : item
+        if (!request.url().includes('/assets/music/')) return
+        if (!ids.has(request)) ids.set(request, ++next)
+        mediaLog(event, {
+          id: ids.get(request),
+          url: request.url(),
+          range: request.headers().range,
+          failure: request.failure(),
+          status: event === 'response' ? item.status() : undefined,
+        })
+      })
+    page.on('framenavigated', (frame) => mediaLog('navigation', frame.url()))
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('Media.enable')
+    for (const event of [
+      'playerCreated',
+      'playerPropertiesChanged',
+      'playerEventsAdded',
+      'playerErrorsRaised',
+    ])
+      cdp.on('Media.' + event, (data) => mediaLog(event, data))
+  }
   page.on('pageerror', (error) => failures.push(error.message))
   page.on('console', (message) => {
     if (message.type() === 'error') failures.push(message.text())
   })
-  page.on('requestfailed', (request) =>
-    failures.push(request.url() + ': ' + request.failure()?.errorText),
-  )
+  page.on('requestfailed', (request) => {
+    if (!media.handles(request))
+      failures.push(request.url() + ': ' + request.failure()?.errorText)
+  })
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url())
-    if (
-      url.origin !== origin ||
-      (url.pathname !== '/portal' && !url.pathname.startsWith(active))
-    ) {
+    const request = route.request()
+    const documentBase = [...roots.keys()].find((base) =>
+      request
+        .frame()
+        .url()
+        .startsWith(origin + base),
+    )
+    const allowed =
+      url.pathname === '/portal' ||
+      (request.isNavigationRequest() &&
+        url.pathname === active + 'index.html') ||
+      (documentBase && url.pathname.startsWith(documentBase))
+    if (url.origin !== origin || !allowed) {
       failures.push('Unexpected runtime request: ' + url.href)
       return route.abort()
     }
@@ -210,6 +316,7 @@ try {
     frame,
     child,
     context,
+    waitForAssets,
     trace: process.env.GAME_VERIFY_TRACE
       ? (event) => console.log('INPUT', JSON.stringify(event))
       : undefined,
@@ -227,6 +334,7 @@ try {
     run: JSON.parse(localStorage.getItem('shifting-sands:run:v1:seed1')),
   }))
   await waitForAssets({ timeoutMs: 30000 })
+  media.addRelease(origin + secondPrefix + 'index.html')
   active = secondPrefix
   await game.goto(origin + secondPrefix + 'index.html?title=&quality=low')
   await game.waitForFunction(() => window.__spike?.title().up)
@@ -244,6 +352,7 @@ try {
     'Second immutable release lost the saved ship position',
   )
   await waitForAssets({ timeoutMs: 30000 })
+  await media.verify()
   assert.deepEqual(failures, [])
   console.log(
     'PASS real New game/conversation/undock/ship steering, settings and run reload, two independently built release prefixes, no external/missing requests',
